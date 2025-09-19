@@ -140,7 +140,7 @@ def interpro_annotations(interpro_file_path):
     print('Tables merged. Interproscan annotations included.')
     return annotations_grouped
 
-def get_selected_proteins_from_keywords(overview, keyword_categories, interproscan_annotations, cdhit_thresholds=[0.99, 0.65]):
+def get_selected_proteins_from_keywords(overview, keyword_categories, interproscan_annotations, default_threshold=0.9):
     print('Getting relevant proteins from keywords list...')
     # This dict will hold results per category
     category_hits = {}
@@ -148,32 +148,69 @@ def get_selected_proteins_from_keywords(overview, keyword_categories, interprosc
     # Choose which column to search in
     column_to_search = 'merged_descriptions' if interproscan_annotations else 'description'
 
-    for category, keywords in keyword_categories.items():
+    # for category, keywords in keyword_categories.items():
+    #     matched = overview[overview[column_to_search].apply(
+    #         lambda text: any(re.search(kw, text, re.IGNORECASE) for kw in keywords if 'prepilin' not in text)
+    #     )]
+    #     matched['labels'] = category.replace('_keywords', '')  # or keep the name as-is
+    #     category_hits[category] = matched
+
+    # df_combined = pd.concat(category_hits.values(), ignore_index=True).drop_duplicates(subset='id')
+
+    # df_grouped = (
+    #     df_combined.groupby('id')  # ← change this!
+    #     .agg({
+    #         'labels': lambda x: ','.join(sorted(set(x))),
+    #         **{col: 'first' for col in df_combined.columns if col != 'labels' and col != 'id'}
+    #     })
+    #     .reset_index()
+    # )
+    threshold = {}
+
+    for category, cat_info in keyword_categories.items():
+        # Support both old (list) and new (dict) config styles
+        if isinstance(cat_info, list):
+            threshold = default_threshold
+            keywords = cat_info
+        else:
+            threshold = cat_info.get("threshold", default_threshold)
+            keywords = cat_info["keywords"]
+
         matched = overview[overview[column_to_search].apply(
-            lambda text: any(re.search(kw, text, re.IGNORECASE) for kw in keywords if 'prepilin' not in text)
+            lambda text: any(
+                re.search(kw, text, re.IGNORECASE)
+                for kw in keywords if 'prepilin' not in text
+            )
         )]
-        matched['labels'] = category.replace('_keywords', '')  # or keep the name as-is
+
+        matched = matched.copy()  # avoid SettingWithCopyWarning
+        matched['labels'] = category
+        matched['cdhit_threshold'] = threshold   #  keep threshold info
         category_hits[category] = matched
 
+    # combine results
     df_combined = pd.concat(category_hits.values(), ignore_index=True).drop_duplicates(subset='id')
 
+    # group by id
     df_grouped = (
-        df_combined.groupby('id')  # ← change this!
+        df_combined.groupby('id')
         .agg({
             'labels': lambda x: ','.join(sorted(set(x))),
-            **{col: 'first' for col in df_combined.columns if col != 'labels' and col != 'id'}
+            'cdhit_threshold': 'first',  # preserve threshold per hit
+            **{col: 'first' for col in df_combined.columns if col not in ('labels', 'id', 'threshold')}
         })
         .reset_index()
     )
+    print(df_grouped)
     # df_grouped
     print('Updating table...')
     # Update the overviw table and regenerate the standard formatted table to input in the pipeline
-    overview_updated = pd.merge(overview, df_grouped[['id',  'Genbank/Refseq accession', 'labels']], on=['id', 'Genbank/Refseq accession'], how='left').drop(columns=['labels_x'])
-    overview_updated.rename(columns={'labels_y': 'labels'}, inplace=True)
+    overview_updated = pd.merge(overview, df_grouped[['id',  'Genbank/Refseq accession', 'labels', 'cdhit_threshold']], on=['id', 'Genbank/Refseq accession'], how='left').drop(columns=['labels_x', 'cdhit_threshold_x'])
+    overview_updated.rename(columns={'labels_y': 'labels', 'cdhit_threshold_y' : 'cdhit_threshold'}, inplace=True)
 
     overview_updated.rename(columns={'id' : 'accession', 'species_exact' : 'source_organism', 'tax_id' : 'source_taxid', 'aa_seq' : 'ProteinSeq', 'description' : 'original_annotation', 'domain / acellular root' : 'category'}, inplace=True)
 
-    overview_updated['cdhit_threshold'] = np.where(overview_updated['labels'].notnull(), cdhit_thresholds[0], cdhit_thresholds[1])
+    overview_updated['cdhit_threshold'] = overview_updated['cdhit_threshold'].apply(lambda x: cdhit_unlabelled_thresh if pd.isna(x) else x)
     if interproscan_annotations:
         table_formatted = overview_updated[['proteinID', 'ProteinSeq', 'accession', 'source_organism',
             'Genbank/Refseq accession', 'original_annotation', 'source', 'category',
@@ -216,7 +253,9 @@ if interproscan_annotations:
 table_formatted = get_selected_proteins_from_keywords(overview=overview, 
                                                       keyword_categories=keyword_categories, 
                                                       interproscan_annotations=interproscan_annotations,
-                                                      cdhit_thresholds=[cdhit_labelled_thresh, cdhit_unlabelled_thresh])
+                                                    #   cdhit_thresholds=[cdhit_labelled_thresh, cdhit_unlabelled_thresh]
+                                                    )
 print('Saving to table_library_complete.csv ...')
+os.makedirs(args.outdir, exist_ok=True)
 table_formatted.to_csv(f'{args.outdir}/table_library_complete.csv', sep=';', index=False)
 print('Table saved.')
