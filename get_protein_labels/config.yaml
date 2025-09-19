@@ -1,7 +1,7 @@
 input_files:
-  overview_file_path: "Overview_library_10k.tsv"
-  taxonomy_file_path: "taxonomic_ranking_library.csv"
-#  interpro_file_path: "interproscan_all_noMetacyc.tsv"
+  overview_file_path: "/Users/gabrielinnocenti/Desktop/phd_tmp/Library_pipeline/CRC_library/Overview_library.tsv"
+  taxonomy_file_path: "/Users/gabrielinnocenti/Desktop/phd_tmp/Library_pipeline/CRC_library/taxonomic_ranking_library.csv"
+  interpro_file_path: "/Users/gabrielinnocenti/Desktop/phd_tmp/Library_pipeline/CRC_library/interproscan_annotations/interproscan_all_noMetacyc.tsv"
 
 # interproscan_annotations: True
 interproscan_annotations: False
@@ -11,46 +11,52 @@ cdhit_labelled_thresh: 0.99
 cdhit_unlabelled_thresh: 0.65
 
 keyword_categories:
-  adhesin_keywords:
-    - "adhesin"
-    - "fimbri"
-    - "lectin"
-    - "pili"
-    - "pilin"
-    - "MSCRAMM"
-    - "autotransporter"
-    - "surface protein"
-    - "internalin"
-    - "fibronectin-binding"
-    - "collagen-binding"
-    - "mucus-binding"
-    - "laminin-binding"
-    - "fibrinogen-binding"
-    - "agglutinin"
-    - "anchor protein"
-    - "cell wall anchor"
-    - "YadA"
-    - "intimin"
-    - "invasin"
+  adhesin:
+    threshold: 0.99
+    keywords:
+      - "adhesin"
+      - "fimbri"
+      - "lectin"
+      - "pili"
+      - "pilin"
+      - "MSCRAMM"
+      - "autotransporter"
+      - "surface protein"
+      - "internalin"
+      - "fibronectin-binding"
+      - "collagen-binding"
+      - "mucus-binding"
+      - "laminin-binding"
+      - "fibrinogen-binding"
+      - "agglutinin"
+      - "anchor protein"
+      - "cell wall anchor"
+      - "YadA"
+      - "intimin"
 
-  flagellin_keywords:
-    - "flagellin"
+  flagellin:
+    threshold: 0.95
+    keywords:
+      - "flagellin"
+  urease:
+    threshold: 0.90
+    keywords:
+      - "urease"
+      - "urease alpha"
+      - "urease beta"
+      - "urease gamma"
+      - "urease accessory"
+      - "ureA"
+      - "ureB"
+      - "ureC"
+      - "ureD"
+      - "ureE"
+      - "ureF"
+      - "ureG"
 
-  urease_keywords:
-    - "urease"
-    - "urease alpha"
-    - "urease beta"
-    - "urease gamma"
-    - "urease accessory"
-    - "ureA"
-    - "ureB"
-    - "ureC"
-    - "ureD"
-    - "ureE"
-    - "ureF"
-    - "ureG"
-
-  invasion_keywords:
+  invasion:
+    threshold: 0.80
+    keywords:
     - "Cia"
     - "Ipa"
     - "IpaD"
@@ -65,20 +71,24 @@ keyword_categories:
     - "intimin"
 
   crc_proteins:
-    - "FadA"
-    - "Fap2"
-    - "colibactin"
-    - "clbA"
-    - "clbB"
-    - "clbC"
-    - "clbP"
-    - "pks"
-    - "CDT"
-    - "BFT"
-    - "fragilysin"
-    - "PCWBR2"
+    threshold: 0.85
+    keywords:
+      - "FadA"
+      - "Fap2"
+      - "colibactin"
+      - "clbA"
+      - "clbB"
+      - "clbC"
+      - "clbP"
+      - "pks"
+      - "CDT"
+      - "BFT"
+      - "fragilysin"
+      - "PCWBR2"
 
-  ar_proteins:
+  antibiotic_resistance:
+    threshold: 0.75
+    keywords:
     - "beta-lactamase"
     - "tetracycline"
     - "macrolide"
@@ -91,6 +101,8 @@ keyword_categories:
     - "fluoroquinolone"
 
   immunogenic_proteins:
+    threshold: 0.69
+    keywords:
     - "VacA"
     - "CagA"
     - "PCWBR2"
